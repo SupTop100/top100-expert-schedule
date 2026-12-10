@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Цикл под график эксперта</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Unbounded:wght@500;600&display=swap">
+<style>
+/* Layout: one reading column (68ch) for prose; wide bands up to 1120px for the cycle diagram, scheme cards, simulator and mockups */
+:root{
+  --bg:#F2F5F4; --surface:#FFFFFF; --sunk:#E7EDEB; --ink:#15201E; --muted:#596866; --line:#D2DBD8;
+  --accent:#0D6B62; --on-accent:#FFFFFF; --hatch:#C3CECB;
+  --c1:#0F7F72; --c2:#3B5BC6; --c3:#B06A10; --c4:#8A3E8E; --chip-ink:#FFFFFF;
+  --warn:#BE3A2D; --warn-soft:#FBE8E5; --ok:#2B7A4B; --ok-soft:#E2F2E7; --mid:#8F5406; --mid-soft:#FAEEDB;
+  --f-display:"Unbounded","Golos Text",system-ui,sans-serif;
+  --f-body:"Golos Text",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1514; --surface:#172020; --sunk:#1E2928; --ink:#E4EBE9; --muted:#9AA8A5; --line:#2C3836;
+    --accent:#45B8AA; --on-accent:#0B1211; --hatch:#344240;
+    --c1:#3DBBAA; --c2:#88A2F3; --c3:#E2A550; --c4:#CB86CE; --chip-ink:#0B1211;
+    --warn:#F2796B; --warn-soft:#3B201C; --ok:#62C98F; --ok-soft:#173025; --mid:#E2A550; --mid-soft:#33281A; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1514; --surface:#172020; --sunk:#1E2928; --ink:#E4EBE9; --muted:#9AA8A5; --line:#2C3836;
+  --accent:#45B8AA; --on-accent:#0B1211; --hatch:#344240;
+  --c1:#3DBBAA; --c2:#88A2F3; --c3:#E2A550; --c4:#CB86CE; --chip-ink:#0B1211;
+  --warn:#F2796B; --warn-soft:#3B201C; --ok:#62C98F; --ok-soft:#173025; --mid:#E2A550; --mid-soft:#33281A; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+img{max-width:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.55}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:36px 72px}
+.prose{max-width:68ch}
+p{margin:0 0 12px}
+h1{font-family:var(--f-display);font-weight:600;font-size:clamp(28px,5vw,46px);line-height:1.08;letter-spacing:-.01em;text-wrap:balance;margin:10px 0 16px}
+h2{font-family:var(--f-display);font-weight:500;font-size:clamp(20px,3vw,27px);line-height:1.2;text-wrap:balance;margin:0 0 12px}
+h3{font-size:17px;font-weight:600;margin:0 0 8px;text-wrap:balance}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0}
+.lead{font-size:18px;max-width:64ch}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+a{color:var(--accent)}
+section{padding-block:44px 8px;border-top:1px solid var(--line);margin-top:36px}
+button{font:inherit;color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+
+/* hero facts + toc */
+.facts{list-style:none;padding:0;margin:22px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:900px}
+.facts li{display:flex;gap:12px;align-items:baseline;padding:12px 0;border-top:2px solid var(--ink)}
+.facts b{font-family:var(--f-mono);font-size:22px;font-weight:600;color:var(--accent);white-space:nowrap}
+.facts span{font-size:14px;color:var(--muted);line-height:1.4}
+@media (max-width:720px){.facts{grid-template-columns:1fr}}
+.decided{margin-top:22px;padding:14px 18px;border-radius:10px;background:var(--surface);border:1px solid var(--line);max-width:900px;font-size:15px}
+.decided ul{margin:8px 0 10px;padding-left:18px}
+.decided li{margin-bottom:4px}
+.decided p:last-child{margin:0}
+.toc{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:22px;font-size:14px}
+.toc a{text-decoration:none;border-bottom:1px solid currentColor}
+
+/* ideal cycle diagram */
+.cyc{display:grid;grid-template-columns:92px repeat(8,minmax(74px,1fr));gap:6px 4px;min-width:780px;margin-top:18px}
+.cyc .dh{font-family:var(--f-mono);font-size:12px;color:var(--muted);text-align:center;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.cyc .dh b{display:block;color:var(--ink);font-weight:600}
+.cyc .lane{font-size:13px;font-weight:600;color:var(--muted);align-self:center}
+.blk{border-radius:6px;padding:6px 8px;font-size:13px;line-height:1.25;min-height:46px;--cc:var(--c1)}
+.blk small{display:block;font-size:11.5px;opacity:.85;margin-top:2px}
+.blk.exp{background:var(--cc);color:var(--chip-ink);font-weight:500}
+.blk.team{border:1.5px solid var(--cc);background:var(--surface)}
+.blk.soft{border:1.5px dashed var(--cc);background:transparent}
+.blk.past{background:var(--sunk);color:var(--muted)}
+.blk.n2{--cc:var(--c2)}
+.rule{border:1.5px solid var(--muted);border-top:0;border-radius:0 0 8px 8px;height:12px;margin-top:2px}
+.rulet{font-family:var(--f-mono);font-size:12px;color:var(--muted);text-align:center;margin-top:4px}
+
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:26px}
+.notes > div{min-width:0}
+.notes p{font-size:15px;color:var(--muted)}
+@media (max-width:820px){.notes{grid-template-columns:1fr}}
+
+/* drift strip */
+.drift{display:grid;grid-template-columns:150px repeat(28,minmax(18px,1fr));gap:2px;min-width:700px;align-items:center;margin-top:18px}
+.drift .rl{font-size:13px;line-height:1.25;padding-right:8px}
+.drift .rl span{display:block;font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.drift .rl span.bad{color:var(--warn)}
+.dh2{font-family:var(--f-mono);font-size:10px;color:var(--muted);text-align:center}
+.dh2.wk{color:var(--ink);font-weight:600}
+.dc{height:28px;border-radius:3px;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center}
+.busy-h{background:repeating-linear-gradient(135deg,var(--hatch) 0 2px,transparent 2px 6px),var(--sunk)}
+.mk{font-family:var(--f-mono);font-size:11px;font-weight:600;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:var(--c1);color:var(--chip-ink)}
+.mk.bad{background:var(--warn);color:#fff}
+.dc.wks{box-shadow:inset 2px 0 0 var(--muted)}
+.facts2{margin:24px 0 0;padding-left:20px;max-width:72ch}
+.facts2 li{margin-bottom:6px}
+
+/* scheme cards */
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:13px;color:var(--muted);margin:10px 0 18px}
+.legend > span{display:inline-flex;gap:6px;align-items:center}
+.schemes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:820px){.schemes{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card.pick{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.card header{display:flex;gap:12px;align-items:flex-start}
+.badge{font-family:var(--f-display);font-weight:600;font-size:16px;width:34px;height:34px;flex:none;border-radius:8px;display:grid;place-items:center;background:var(--sunk)}
+.card.pick .badge{background:var(--accent);color:var(--on-accent)}
+.card header p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.card dl{margin:0;display:grid;grid-template-columns:76px 1fr;gap:6px 10px;font-size:14.5px}
+.card dt{color:var(--muted);font-size:13px;padding-top:1px}
+.card dd{margin:0;min-width:0}
+.ms{display:flex;flex-direction:column;gap:3px}
+.msr{display:grid;grid-template-columns:74px repeat(var(--n,7),minmax(0,1fr));gap:3px;align-items:center}
+.msl{font-size:11.5px;color:var(--muted);line-height:1.15}
+.msh{font-family:var(--f-mono);font-size:10px;color:var(--muted);text-align:center;font-style:normal}
+.msc{height:28px;border-radius:4px;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;padding:2px;min-width:0}
+.msc.busy{background:repeating-linear-gradient(135deg,var(--hatch) 0 2px,transparent 2px 6px),var(--sunk)}
+.msc em{font-style:normal;font-family:var(--f-mono);font-size:10.5px;font-weight:600;border-radius:3px;padding:2px 3px;width:100%;text-align:center;white-space:nowrap;overflow:hidden;--cc:var(--c1)}
+.m-e{background:var(--cc);color:var(--chip-ink)}
+.m-t{border:1.5px solid var(--cc);color:var(--ink)}
+.m-x{background:var(--warn);color:#fff}
+.m-p{background:var(--cc);color:var(--chip-ink);opacity:.55}
+.lg-chip{font-family:var(--f-mono);font-size:11px;font-weight:600;border-radius:3px;padding:2px 6px}
+.lg-busy{display:inline-block;width:22px;height:14px;border-radius:3px;border:1px solid var(--line)}
+
+/* simulator */
+.ctrl{display:grid;gap:14px;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--surface);margin-top:18px}
+.cg{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.cl{font-size:13px;color:var(--muted);width:150px;flex:none}
+@media (max-width:560px){.cl{width:100%}}
+.seg{display:inline-flex;flex-wrap:wrap;gap:3px;background:var(--sunk);padding:3px;border-radius:8px}
+.seg button{border:0;background:transparent;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:14px}
+.seg button[aria-pressed="true"]{background:var(--surface);font-weight:600;box-shadow:0 0 0 1px var(--line)}
+.wd{display:flex;flex-wrap:wrap;gap:4px}
+.wd button{width:42px;padding:6px 0;border-radius:6px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-family:var(--f-mono);font-size:13px}
+.wd button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.stepper{display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.stepper button{width:32px;height:32px;border-radius:6px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+.pv{display:flex;gap:2px;flex-wrap:wrap}
+.pvc{width:30px;height:24px;border-radius:3px;border:1px solid var(--line);background:var(--bg);font-family:var(--f-mono);font-size:10px;display:grid;place-items:center;color:var(--muted)}
+.pvc.busy{background:repeating-linear-gradient(135deg,var(--hatch) 0 2px,transparent 2px 6px),var(--sunk)}
+.pvc.wks{box-shadow:inset 2px 0 0 var(--muted)}
+.opts{display:flex;flex-wrap:wrap;gap:10px 22px}
+.opt{display:flex;gap:8px;align-items:center;font-size:14px}
+.opt input{accent-color:var(--accent);width:16px;height:16px}
+.opt.off{opacity:.5}
+.opt select{font:inherit;font-size:14px;padding:3px 6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 14px}
+@media (max-width:900px){.sum{grid-template-columns:1fr}}
+.scard{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:8px;padding:14px 16px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface)}
+.scard:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.scard[aria-selected="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.scard strong{font-size:16px}
+.scard .hint{font-size:12px;color:var(--muted)}
+.scard[aria-selected="true"] .hint{display:none}
+.kp{display:flex;flex-wrap:wrap;gap:6px}
+.pill{font-family:var(--f-mono);font-size:12px;padding:3px 8px;border-radius:999px;background:var(--sunk);color:var(--ink)}
+.pill.good{background:var(--ok-soft);color:var(--ok)}
+.pill.bad{background:var(--warn-soft);color:var(--warn)}
+.pill.mid{background:var(--mid-soft);color:var(--mid)}
+
+.cal{display:grid;grid-template-columns:62px repeat(7,minmax(104px,1fr));gap:3px;min-width:800px}
+.ch{font-family:var(--f-mono);font-size:12px;color:var(--muted);text-align:center;padding:4px 0}
+.wk{font-family:var(--f-mono);font-size:12px;color:var(--muted);padding:6px 4px 0 0}
+.cell{background:var(--surface);border:1px solid var(--line);border-radius:6px;min-height:108px;padding:5px 5px 24px;position:relative;display:flex;flex-direction:column;gap:3px;min-width:0}
+.cell.busy{background:repeating-linear-gradient(135deg,var(--hatch) 0 2px,transparent 2px 7px),var(--sunk)}
+.dl{font-family:var(--f-mono);font-size:10.5px;color:var(--muted);display:flex;justify-content:space-between;gap:4px}
+.chip{display:flex;align-items:center;gap:5px;font-size:11.5px;line-height:1.2;border-radius:4px;padding:2px 5px;font-weight:500;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;--cc:var(--c1)}
+.chip b{font-family:var(--f-mono);font-size:10px;font-weight:600}
+.chip.exp{background:var(--cc);color:var(--chip-ink)}
+.chip.team{border:1.5px solid var(--cc);background:var(--surface);color:var(--ink)}
+.chip.moved{box-shadow:0 0 0 2px var(--warn)}
+.chip.rush{box-shadow:0 0 0 2px var(--mid)}
+.chip.ghost{border:1.5px dashed var(--warn);color:var(--warn);background:transparent;text-decoration:line-through}
+.post{position:absolute;left:4px;right:4px;bottom:4px;height:15px;border-radius:3px;background:var(--cc);color:var(--chip-ink);font-family:var(--f-mono);font-size:10px;line-height:15px;padding:0 4px;white-space:nowrap;overflow:hidden;--cc:var(--c1)}
+.post.gap{background:var(--warn-soft);color:var(--warn);border:1px dashed var(--warn);line-height:13px}
+.post.pre{background:var(--line)}
+.empty{padding:24px;border:1px dashed var(--line);border-radius:10px;color:var(--muted)}
+.assume{margin-top:16px;font-size:13.5px;color:var(--muted);max-width:80ch}
+.assume ul{margin:6px 0 0;padding-left:18px}
+.assume li{margin-bottom:3px}
+
+/* self-scheduling */
+.step{display:grid;gap:8px;padding:14px 0 12px;border-top:1px solid var(--line)}
+.step:first-child{border-top:0;padding-top:0}
+.step-h{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.step-h b{font-size:15px;min-width:170px}
+.days{display:flex;flex-wrap:wrap;gap:4px}
+.dbtn{display:grid;place-items:center;width:54px;padding:4px 0;border-radius:6px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-family:var(--f-mono);font-size:12px;line-height:1.25;color:var(--ink)}
+.dbtn span{font-size:10.5px;color:var(--muted)}
+.dbtn[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.dbtn[aria-pressed="true"] span{color:inherit}
+.dbtn:disabled{opacity:.4;cursor:not-allowed;text-decoration:line-through}
+.res{font-size:14px;color:var(--muted);margin:0;max-width:80ch}
+.res b{color:var(--ink);font-weight:600}
+.res b.bad{color:var(--warn)}
+.next{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding-top:12px;border-top:1px solid var(--line);font-size:14px}
+.btn{border:1px solid var(--line);background:var(--bg);padding:7px 14px;border-radius:8px;cursor:pointer;font-size:14px}
+.btn.pri{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+#sf-kp{margin:16px 0 12px}
+
+/* mockups */
+.mocks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:18px}
+@media (max-width:820px){.mocks{grid-template-columns:1fr}}
+.mock{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.mock > p{font-size:14px;color:var(--muted);margin:0}
+.ui{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--bg);display:flex;flex-direction:column;gap:10px;font-size:14px;min-width:0}
+.ui .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ui .fake{border:1px solid var(--line);border-radius:6px;padding:4px 10px;background:var(--surface);font-size:13px}
+.ui .fake.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+
+/* recommendation */
+.rec{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;margin-top:14px}
+@media (max-width:860px){.rec{grid-template-columns:1fr}}
+.rec ol,.rec ul{margin:0;padding-left:20px}
+.rec li{margin-bottom:8px}
+.foot{margin-top:40px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px;max-width:90ch}
+/* mockups v1 */
+.ui h4{margin:0;font-size:14.5px;font-weight:600}
+.qb{display:flex;flex-direction:column;gap:6px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.say{margin:0;font-size:13px;color:var(--muted)}
+.say b{color:var(--ink);font-weight:600}
+.dd{display:flex;flex-wrap:wrap;gap:4px}
+.dd span{display:grid;place-items:center;min-width:52px;padding:3px 4px;border-radius:6px;border:1px solid var(--line);background:var(--surface);font-family:var(--f-mono);font-size:11.5px;line-height:1.25}
+.dd small{font-size:10px;color:var(--muted)}
+.dd .on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.dd .on small{color:inherit}
+.dd .x{opacity:.45;text-decoration:line-through}
+.tot{font-size:13.5px;padding:8px 10px;border-radius:6px;background:var(--surface);border:1px solid var(--line)}
+.ui .fake.pri{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
+.lst{display:flex;flex-direction:column;gap:3px}
+.lr{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px;align-items:center;padding:6px 8px;border-radius:6px;background:var(--surface);border:1px solid var(--line);min-height:38px}
+.lr.busy{background:repeating-linear-gradient(135deg,var(--hatch) 0 2px,transparent 2px 7px),var(--sunk)}
+.lr .d{font-family:var(--f-mono);font-size:11.5px;color:var(--muted);line-height:1.3}
+.cs{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:13px}
+.cs .chip{display:inline-flex}
+.chip.pub{background:color-mix(in srgb,var(--cc) 22%,var(--surface));color:var(--ink)}
+.tag{font-size:11.5px;color:var(--mid);font-weight:600}
+.alert{padding:10px 12px;border-radius:8px;background:var(--mid-soft);font-size:13.5px;line-height:1.4}
+.alert.bad{background:var(--warn-soft)}
+.cy{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:8px;background:var(--surface);border:1px solid var(--line);font-size:13.5px;line-height:1.4}
+.cy .st{font-size:13px;font-weight:600}
+.ok-t{color:var(--ok)}
+.mid-t{color:var(--mid)}
+.bad-t{color:var(--warn)}
+.ui ol{margin:0;padding-left:18px;font-size:13.5px}
+.ev{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;padding:6px 10px;border-radius:6px;background:var(--surface);border-left:3px solid var(--accent);font-size:13px}
+.ev span{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.hist{display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:1.4}
+.hist .d{font-family:var(--f-mono);font-size:11.5px;color:var(--muted);margin-right:6px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">Саппорт TOP100 · черновик для обсуждения · 26.11.2026, обновлено 10.12.2026</p>
+  <h1>Цикл под график эксперта</h1>
+  <p class="lead">Наш цикл живёт по неделе: темы в понедельник, выход через 7 дней. Смены 2/2 и 3/3 повторяются раз в 4 и 6 дней, поэтому свободные дни эксперта каждую неделю сдвигаются, и шаблон «одни и те же дни недели» перестаёт работать. Ниже: из чего состоит цикл, шесть схем, симулятор, где их можно покрутить, прототип и мокапы экранов по ТЗ v1.</p>
+  <ul class="facts">
+    <li><b>3</b><span>касания эксперта за цикл: голосовые, видео с текстами, согласование</span></li>
+    <li><b>24 ч</b><span>на каждый наш шаг: сценарии, монтаж, доработки</span></li>
+    <li><b>≥ 72 ч</b><span>от отправки на согласование до начала постинга</span></li>
+  </ul>
+  <div class="decided">
+    <p class="eyebrow">Решено 10.12 · ТЗ v1</p>
+    <ul>
+      <li>Эксперт сам ставит дни и время своих шагов на экране «Мой график», система повторяет их каждую неделю.</li>
+      <li>Цикл всегда 7 дней. Циклы 6 и 8 дней и «свой темп» в первую версию не входят.</li>
+      <li>Темы приходят за 24 часа до начала окна голосовых.</li>
+      <li>Смены, отъезды и праздники эксперт отмечает как занятые дни. Система перестраивает будущие циклы к той же дате выхода. Если не получается, предлагает сделать цикл заранее (темы за 11–14 дней) или пропустить его.</li>
+      <li>Идущий цикл не меняется: эксперт переносит срок единицы, один раз и не больше чем на неделю.</li>
+      <li>Команда видит и правит тот же график. Сохранить с нарушением правил может только команда: с подтверждением и отметкой в истории.</li>
+      <li>Шаги эксперта можно добавить в свой Google, Apple или Яндекс Календарь.</li>
+      <li>Контент-отдел работает без выходных с 10:00 до 21:00. Правила сроков в ТЗ прежние.</li>
+    </ul>
+    <p>ТЗ «Мой график» v1, <a href="#show">мокапы экранов</a></p>
+  </div>
+  <div class="decided">
+    <p class="eyebrow">Решено 26.11</p>
+    <ul>
+      <li>Команда работает без выходных, шаги команды можно ставить на любой день.</li>
+      <li>Согласовать с телефона эксперт может, но сейчас это неудобно: нужно и прочитать тексты, и посмотреть видео. Согласование ставим в свободный день, телефон оставляем на крайний случай.</li>
+      <li>Темы отдаём за 7–10 дней до выхода.</li>
+      <li>Постинг может стартовать в любой день, не обязательно в понедельник.</li>
+    </ul>
+    <p>26.11 основой выбрали схему Б, 10.12 её отложили: цикл остаётся 7 дней.</p>
+  </div>
+  <nav class="toc" aria-label="Разделы">
+    <a href="#cycle">Идеальный цикл</a><a href="#problem">Где ломается</a><a href="#schemes">Схемы</a><a href="#sim">Симулятор</a><a href="#self">Эксперт ставит сам</a><a href="#show">Мокапы v1</a><a href="#next">Что дальше</a>
+  </nav>
+</header>
+
+<!-- ============ 1. IDEAL CYCLE ============ -->
+<section id="cycle">
+  <div class="prose">
+    <h2>Идеальный цикл: 7 дней от тем до выхода</h2>
+    <p>Так он выглядит, когда эксперт отвечает в тот же или на следующий день. В понедельник, когда выходит цикл, мы уже отдаём темы следующего, поэтому конвейер не останавливается: пока делаем новый цикл, выходит предыдущий.</p>
+  </div>
+  <div class="scroll">
+    <div class="cyc" role="img" aria-label="Схема идеального цикла по дням: эксперт, команда, постинг">
+      <div></div>
+      <div class="dh"><b>Д1</b>Пн</div><div class="dh"><b>Д2</b>Вт</div><div class="dh"><b>Д3</b>Ср</div><div class="dh"><b>Д4</b>Чт</div><div class="dh"><b>Д5</b>Пт</div><div class="dh"><b>Д6</b>Сб</div><div class="dh"><b>Д7</b>Вс</div><div class="dh"><b>Д8</b>Пн</div>
+
+      <div class="lane" style="grid-row:2">Эксперт</div>
+      <div class="blk exp" style="grid-row:2;grid-column:2 / span 2">Голосовые<small>в тот же или на следующий день</small></div>
+      <div class="blk exp" style="grid-row:2;grid-column:4 / span 2">Видео и тексты<small>в тот же или на следующий день</small></div>
+      <div class="blk exp" style="grid-row:2;grid-column:6 / span 2">Согласование<small>смотрит, принимает или даёт правки</small></div>
+      <div class="blk soft" style="grid-row:2;grid-column:8">Пересогл.<small>если были правки</small></div>
+      <div class="blk exp n2" style="grid-row:2;grid-column:9">Голосовые<small>след. цикл</small></div>
+
+      <div class="lane" style="grid-row:3">Команда</div>
+      <div class="blk team" style="grid-row:3;grid-column:2">Темы</div>
+      <div class="blk team" style="grid-row:3;grid-column:4">Сценарии<small>24 ч после ГС</small></div>
+      <div class="blk team" style="grid-row:3;grid-column:5 / span 2">Монтаж и посты<small>24 ч → отдаём на согласование в Д5</small></div>
+      <div class="blk team" style="grid-row:3;grid-column:7 / span 2">Доработки<small>24 ч на возврат правок</small></div>
+      <div class="blk team n2" style="grid-row:3;grid-column:9">Темы<small>след. цикл</small></div>
+
+      <div class="lane" style="grid-row:4">Постинг</div>
+      <div class="blk past" style="grid-row:4;grid-column:2 / span 7">Выходит прошлый цикл</div>
+      <div class="blk exp" style="grid-row:4;grid-column:9">Выход ▸<small>7 дней</small></div>
+
+      <div style="grid-row:5;grid-column:6 / span 4"><div class="rule"></div><div class="rulet">≥ 72 ч: согласование и запас на доработки</div></div>
+      <div style="grid-row:6;grid-column:2 / span 8"><div class="rule"></div><div class="rulet">7 дней от тем до выхода · в Д8 начинается следующий цикл</div></div>
+    </div>
+  </div>
+  <div class="notes">
+    <div>
+      <h3>Жёстких правил всего два</h3>
+      <p>24 часа на наш шаг и 72 часа от отправки на согласование до выхода. Дни недели в цикле ничего не значат: это просто привычная привязка, её можно менять.</p>
+    </div>
+    <div>
+      <h3>У касаний разный вес</h3>
+      <p>Съёмка требует больше всего: время, свет, внешний вид. Голосовым нужен спокойный час. Согласование легче, но тоже требует времени: нужно прочитать тексты и посмотреть видео, а с телефона в нынешнем ЛК это неудобно. Поэтому у эксперта стоит спрашивать не «когда вы свободны», а «когда можете снимать, когда записать голосовые, когда спокойно посмотреть материалы».</p>
+    </div>
+    <div>
+      <h3>Тяжёлое помещается в два дня подряд</h3>
+      <p>Между голосовыми и видео стоит один наш шаг (сценарии), между видео и согласованием ещё один (монтаж). Голосовые и съёмку можно поставить на два соседних свободных дня, а согласование на следующий свободный день. Для этого наши 24 часа должны идти точно по часам.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. PROBLEM ============ -->
+<section id="problem">
+  <div class="prose">
+    <h2>Где ломается: в неделе 7 дней, в смене 2/2 четыре</h2>
+    <p>Если закрепить за экспертом дни недели (голосовые во вторник, съёмка в четверг), сменный график раз в неделю-две ставит их на рабочую смену. Ниже четыре недели одного и того же шаблона. Красным отмечены дни, когда шаблон ждёт от эксперта шаг, а у него смена.</p>
+  </div>
+  <div class="scroll"><div class="drift" id="drift"></div></div>
+  <div class="legend">
+    <span><span class="mk">Г</span> голосовые по шаблону, Вт</span>
+    <span><span class="mk">В</span> видео по шаблону, Чт</span>
+    <span><span class="mk bad">Г</span> шаг попал на смену</span>
+    <span><span class="lg-busy busy-h"></span> смена или день без задач</span>
+  </div>
+
+  <div class="prose">
+    <h3>Что уже сейчас в своде контент-календарей</h3>
+    <p class="small muted">22 эксперта, лист «Сводная», на 26.11.2026</p>
+    <ul class="facts2">
+      <li>У <b>8</b> есть постоянные дни без задач: выходной в воскресенье, в субботу или оба дня; у одного эксперта без задач вторник, суббота и воскресенье.</li>
+      <li>У <b>1</b> дни без съёмок (Сб–Пн): голосовые и согласование можно, снимать нельзя.</li>
+      <li>У <b>4</b> другой часовой пояс, от −2 до +4 часов к Москве.</li>
+      <li>У <b>6</b> отъезды, учёба или каникулы в период с 26.11 по 10.01.</li>
+      <li>Сменных графиков в своде пока нет, и поля для них тоже нет: в колонке «Недоступны» записаны дни недели и даты.</li>
+    </ul>
+    <p style="margin-top:14px">Решение должно уметь три вещи: недельный ритм, ритм с другим периодом (смены) и разовые исключения (отъезды, праздники).</p>
+  </div>
+</section>
+
+<!-- ============ 3. SCHEMES ============ -->
+<section id="schemes">
+  <div class="prose">
+    <h2>Шесть схем</h2>
+    <p>Разбор 26.11. В первую версию 10.12 взяли А, только дни ставит сам эксперт, и В для циклов, задетых занятыми днями: они перестраиваются к той же дате выхода. Б, Г, Д и Е в v1 не входят. Мини-схемы показывают только касания эксперта.</p>
+  </div>
+  <div class="legend">
+    <span><em class="lg-chip m-e" style="--cc:var(--c1)">ГС</em> голосовые</span>
+    <span><em class="lg-chip m-e" style="--cc:var(--c1)">В</em> видео и тексты</span>
+    <span><em class="lg-chip m-e" style="--cc:var(--c1)">С</em> согласование</span>
+    <span><em class="lg-chip m-x">ГС</em> шаг попал на занятый день</span>
+    <span><span class="lg-busy busy-h"></span> смена или выходной</span>
+    <span><em class="lg-chip m-p" style="--cc:var(--c2)">1</em> идёт выход цикла</span>
+  </div>
+
+  <div class="schemes">
+    <article class="card pick">
+      <header><span class="badge">А</span><div><h3>Недельный шаблон</h3><p>Основа v1: дни ставит сам эксперт</p></div></header>
+      <div class="ms" data-head="ПнВтСрЧтПтСбВс" data-rows="Вых. Вс;Смена 2/2"
+        data-ms="·|ГС~e|·|В~e|·|С~e|·/·|ГС~x|·|В~e|·|С~x|·" data-busy="0000001/1100110"></div>
+      <dl>
+        <dt>Как</dt><dd>За экспертом закреплены дни недели. Контент-календарь строим один раз, дальше он повторяется.</dd>
+        <dt>Кому</dt><dd>Недельным графикам: выходной в воскресенье, «без съёмок в Сб–Пн».</dd>
+        <dt>Цена</dt><dd>На сменах и отъездах каждый сдвиг становится ручной договорённостью, а бот напоминает в смену и не получает ответа.</dd>
+      </dl>
+    </article>
+
+    <article class="card">
+      <header><span class="badge">Б</span><div><h3>Цикл под ритм эксперта</h3><p>Не в v1: цикл только 7 дней</p></div></header>
+      <div class="ms" data-head="12345678" data-rows="Смена 2/2;Выход"
+        data-ms="ГС~e|В~e|·|·|С~e|·|·|·/Ц0~p4|Ц0~p4|Ц0~p4|Ц0~p4|Ц0~p4|Ц0~p4|Ц1~p1|Ц1~p1" data-busy="00110011/00000000"></div>
+      <dl>
+        <dt>Как</dt><dd>Длину цикла и день старта выхода берём из графика эксперта. Недельный график: цикл 7 дней, старт в удобный ему день. Смены: цикл кратен смене и близок к неделе, для 2/2 и «суток через трое» это 8 дней, для 3/3 — 6. Раскладка в каждом цикле одна и та же: на 2/2 голосовые и съёмка в два свободных дня подряд, согласование в следующий свободный.</dd>
+        <dt>Кому</dt><dd>Всем. Для недельных графиков почти ничего не меняется, у сменных пропадают ручные переносы.</dd>
+        <dt>Цена</dt><dd>Циклы разной длины: контент-плану нужен объём на 6 или 8 дней, недельные отчёты считаем по дате выхода. Наши 24 часа держим по часам.</dd>
+      </dl>
+    </article>
+
+    <article class="card">
+      <header><span class="badge">В</span><div><h3>От даты выхода</h3><p>В v1 для циклов, задетых занятыми днями</p></div></header>
+      <div class="ms" data-head="ПнВтСрЧтПтСбВс" data-rows="Нед. 1;Нед. 2"
+        data-ms="·|·|ГС~e|В~e|·|С~e|·/·|·|·|ГС~e2|В~e2|·|С~e2" data-busy="1100110/0110011"></div>
+      <dl>
+        <dt>Как</dt><dd>Цикл остаётся 7 дней. Для каждого цикла идём назад от даты выхода и ставим касания на подходящие дни эксперта. Раскладка каждую неделю своя, темы за 6–10 дней до выхода.</dd>
+        <dt>Кому</dt><dd>Сменным графикам, если контент-заводу важно держать все КП ровно на неделю.</dd>
+        <dt>Цена</dt><dd>Эксперт не может запомнить ритм: дни каждую неделю разные, всё держится на ЛК и боте. Согласование чаще попадает на смену.</dd>
+      </dl>
+    </article>
+
+    <article class="card">
+      <header><span class="badge">Г</span><div><h3>Съёмочный день</h3><p>Видео сразу на два цикла</p></div></header>
+      <div class="ms" data-head="ПнВтСрЧтПтСбВс" data-rows="Нед. 1;Нед. 2"
+        data-ms="·|ГС~e|·|ГС~e2|·|В×2~e|·/С~e|·|·|·|С~e2|·|·" data-busy="0000000/0000000"></div>
+      <dl>
+        <dt>Как</dt><dd>Голосовые по каждому циклу, а съёмка раз в две недели сразу за два цикла. К съёмочному дню готовы сценарии обоих.</dd>
+        <dt>Кому</dt><dd>У кого мало свободных дней, длинные смены или кому тяжело сниматься часто.</dd>
+        <dt>Цена</dt><dd>Темы второго цикла нужны примерно за 13 дней до его выхода, а договорились о 7–10. Длинный съёмочный день. Только по просьбе эксперта.</dd>
+      </dl>
+    </article>
+
+    <article class="card">
+      <header><span class="badge">Д</span><div><h3>Цикл в запасе</h3><p>Производство на неделю впереди</p></div></header>
+      <div class="ms" data-head="ПнВтСрЧтПтСбВс" data-rows="Делаем Ц3;Выходит Ц1"
+        data-ms="·|ГС~e3|·|·|В~e3|·|С~e3/1~p2|1~p2|1~p2|1~p2|1~p2|1~p2|1~p2" data-busy="0000000/0000000"></div>
+      <dl>
+        <dt>Как</dt><dd>Готовый цикл всегда лежит в запасе. Сменился график, эксперт заболел или уехал: выходит запасной цикл, а текущий спокойно догоняет.</dd>
+        <dt>Кому</dt><dd>Нестабильным графикам, отъездам, новогодним каникулам.</dd>
+        <dt>Цена</dt><dd>Разгон: два цикла за первые 10–14 дней. Контент выходит на неделю позже записи, в работе одновременно больше единиц.</dd>
+      </dl>
+    </article>
+
+    <article class="card">
+      <header><span class="badge">Е</span><div><h3>Свой темп</h3><p>Цикл раз в 10–14 дней</p></div></header>
+      <div class="ms" data-head="ПнВтСрЧтПтСбВс" data-rows="Нед. 1;Нед. 2"
+        data-ms="·|ГС~e|·|В~e|·|С~e|·/·|·|·|·|·|·|·" data-busy="0000000/0000000"></div>
+      <dl>
+        <dt>Как</dt><dd>Эксперт выбирает длину цикла. Выход реже, или тот же объём растягиваем на две недели.</dd>
+        <dt>Кому</dt><dd>Тем, кто не тянет еженедельный ритм, но не хочет уходить.</dd>
+        <dt>Цена</dt><dd>Меньше контента, медленнее рост. В метриках и в контент-заводе появляются циклы разной длины.</dd>
+      </dl>
+    </article>
+  </div>
+</section>
+
+<!-- ============ 4. SIMULATOR ============ -->
+<section id="sim">
+  <div class="prose">
+    <h2>Симулятор: покрутите график</h2>
+    <p>Выберите график эксперта, когда он присылает материалы и сколько дней снимает, и сравните три схемы на четырёх циклах. Модель считает по часам, правила под календарём. «Как сейчас» берёт удачную раскладку первого цикла и повторяет её по дням недели, выход по понедельникам. «Под ритм» (Б) подбирает длину цикла и день старта выхода под график. «От даты выхода» (В) оставляет цикл 7 дней и каждую неделю заново раскладывает шаги.</p>
+  </div>
+
+  <div class="ctrl">
+    <div class="cg">
+      <span class="cl">График эксперта</span>
+      <div class="seg">
+        <button id="k-daily" data-kind="daily" aria-pressed="false">Без выходных</button>
+        <button id="k-week" data-kind="week" aria-pressed="false">Дни недели</button>
+        <button id="k-shift" data-kind="shift" aria-pressed="true">Смены</button>
+      </div>
+    </div>
+    <div class="cg" id="g-week" hidden>
+      <span class="cl">Свободные дни</span>
+      <div class="wd">
+        <button id="wd0" data-wd="0">Пн</button><button id="wd1" data-wd="1">Вт</button><button id="wd2" data-wd="2">Ср</button><button id="wd3" data-wd="3">Чт</button><button id="wd4" data-wd="4">Пт</button><button id="wd5" data-wd="5">Сб</button><button id="wd6" data-wd="6">Вс</button>
+      </div>
+    </div>
+    <div class="cg" id="g-shift">
+      <span class="cl">Смена / свободно</span>
+      <div class="seg">
+        <button id="p22" data-preset="2/2">2/2</button><button id="p33" data-preset="3/3">3/3</button><button id="p44" data-preset="4/4">4/4</button><button id="p13" data-preset="1/3">сутки/трое</button>
+      </div>
+      <div class="stepper"><button id="sh-minus" aria-label="Сдвинуть смену на день назад">−</button><span id="sh-val">сдвиг 0</span><button id="sh-plus" aria-label="Сдвинуть смену на день вперёд">+</button></div>
+    </div>
+    <div class="cg">
+      <span class="cl">Первые две недели</span>
+      <div class="pv" id="pv"></div>
+    </div>
+    <div class="cg">
+      <span class="cl">Присылает материалы</span>
+      <div class="seg">
+        <button data-tod="am" aria-pressed="false">утром, до 14:00</button><button data-tod="pm" aria-pressed="true">вечером, 19–22</button>
+      </div>
+    </div>
+    <div class="cg">
+      <span class="cl">Съёмка занимает</span>
+      <div class="seg"><button data-film="1" aria-pressed="false">1 день</button><button data-film="2" aria-pressed="true">2 дня</button></div>
+    </div>
+    <div class="cg">
+      <span class="cl">От сценариев до съёмки</span>
+      <div class="seg"><button data-prep="1" aria-pressed="true">не меньше суток</button><button data-prep="2" aria-pressed="false">не меньше 2 суток</button></div>
+    </div>
+    <div class="opts">
+      <label class="opt"><input type="checkbox" id="o-phone" checked> Если иначе не выходит, согласует с телефона в смену</label>
+      <label class="opt" id="o-fast-l"><input type="checkbox" id="o-fast"> Если иначе не выходит, отдаём сценарии к 10:00 (ГС пришли до 14:00)</label>
+      <label class="opt">Темы отдаём максимум за
+        <select id="o-lead"><option value="7">7</option><option value="10" selected>10</option></select> дней до выхода</label>
+    </div>
+  </div>
+
+  <div class="sum" role="tablist" aria-label="Схема">
+    <button class="scard" role="tab" id="tab-fixed" aria-selected="true">
+      <span class="eyebrow">А · как сейчас</span>
+      <strong>Те же дни недели, выход по понедельникам</strong>
+      <span class="kp" id="kp-fixed"></span>
+      <span class="hint">Показать в календаре</span>
+    </button>
+    <button class="scard" role="tab" id="tab-rhythm" aria-selected="false">
+      <span class="eyebrow">Б · под ритм</span>
+      <strong>Длина цикла и старт выхода под график</strong>
+      <span class="kp" id="kp-rhythm"></span>
+      <span class="hint">Показать в календаре</span>
+    </button>
+    <button class="scard" role="tab" id="tab-plan" aria-selected="false">
+      <span class="eyebrow">В · от даты выхода</span>
+      <strong>Цикл 7 дней, раскладка каждый раз своя</strong>
+      <span class="kp" id="kp-plan"></span>
+      <span class="hint">Показать в календаре</span>
+    </button>
+  </div>
+
+  <div class="legend">
+    <span><span class="chip exp" style="display:inline-flex"><b>1</b>ГС</span> шаг эксперта, цифра — номер цикла</span>
+    <span><span class="chip team" style="display:inline-flex"><b>1</b>Сценарии 19:00</span> шаг команды и к какому часу готов</span>
+    <span><span class="chip team rush" style="display:inline-flex"><b>1</b>Сценарии 10:00</span> ускорили сценарии</span>
+    <span><span class="chip exp moved" style="display:inline-flex"><b>2</b>Съёмка</span> перенесли вручную</span>
+    <span><span class="chip ghost" style="display:inline-flex"><b>2</b>Съёмка</span> где было по шаблону</span>
+    <span><span class="chip exp" style="display:inline-flex"><b>1</b>Согл. с тел.</span> согласование в смену</span>
+    <span><span class="lg-busy busy-h"></span> смена или выходной</span>
+  </div>
+  <div class="scroll"><div id="cal"></div></div>
+
+  <div class="assume">
+    <b>Правила модели</b>
+    <ul>
+      <li>Эксперт работает в одно окно: утром (начинает в 10:00, присылает до 14:00) или вечером (19:00–22:00). ГС и съёмка — только в свободные дни. Согласование тоже, а в смену с телефона — только если иначе не выходит.</li>
+      <li>Команде нужны сутки на сценарии после ГС и сутки на монтаж после видео и согласования текстов. Команда работает без выходных с 10 до 21, а сроки сдачи считаем до 19:00: то, что пришло вечером, она отдаёт к 19:00 следующего дня. ГС до 14:00 — сценарии к 14:00 следующего дня. Ускорение к 10:00 включается галочкой и используется, только если иначе не выходит.</li>
+      <li>Съёмка начинается не раньше чем через сутки (или двое) после того, как пришли сценарии. Поэтому у эксперта «утром» сценарии к 14:00 дают съёмку только через день: утро следующего дня — это 20 ч. Съёмка идёт 1–2 свободных дня, между ними допускаем день перерыва. Видео и согласование текстов приходят в конце последнего дня съёмки. Съёмки разных циклов не накладываются.</li>
+      <li>Темы отдаём в день ГС, «темы за N дней» считаем от ГС до первого дня выхода.</li>
+      <li>На согласование 2 дня с момента отправки, потом сутки на доработку. Выход не раньше чем через 72 ч после отправки: если он ровно на третий день, на полоске выхода стоит час, раньше которого публиковать нельзя.</li>
+      <li>7 единиц в неделю: цикл в N дней несёт N единиц (7, а для смен 6 или 8). Пустые дни выхода снижают среднее.</li>
+      <li>«Как сейчас»: если по шаблону шаг попал на занятый день или не даёт нужного запаса, он переезжает на ближайший подходящий. Каждый такой переезд в жизни означает ручную договорённость с экспертом.</li>
+      <li>«Под ритм»: длина цикла — кратное смене, ближайшее к 7 дням (для недельных графиков 7). День старта выхода выбирается так, чтобы все циклы выходили вовремя и шаги ложились на свободные дни.</li>
+      <li>«От даты выхода»: цикл 7 дней, день старта выбирается так же, раскладка ищется заново для каждого цикла.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ 4b. SELF-SCHEDULING ============ -->
+<section id="self">
+  <div class="prose">
+    <h2>Эксперт расставляет сам</h2>
+    <p>Прототип для ЛК. Эксперт выбирает только свои три шага и время для каждого: когда запишет голосовые, когда снимет, когда согласует. Сроки команды и дату выхода система считает по тем же правилам, что в симуляторе выше, и не даёт выбрать день, который их нарушает (зачёркнут, причина во всплывающей подсказке). Темы приходят за сутки до голосовых. Когда цикл собран, график повторяется каждую неделю, а любой следующий цикл можно расставить по-своему. Месяц для примера начинается с понедельника 30.11.</p>
+  </div>
+  <div class="ctrl">
+    <div class="cg">
+      <span class="cl">Длина цикла</span>
+      <span>7 дней</span>
+      <button class="btn" data-sf-act="reset">Начать заново</button>
+    </div>
+    <div class="cg" id="sf-tabs"></div>
+    <div id="sf-steps"></div>
+    <div id="sf-next"></div>
+  </div>
+  <div class="kp" id="sf-kp"></div>
+  <div class="scroll"><div id="cal-self"></div></div>
+</section>
+
+<!-- ============ 5. MOCKUPS v1 ============ -->
+<section id="show">
+  <div class="prose">
+    <h2>Мокапы экранов v1</h2>
+    <p>Набросок по ТЗ v1, не дизайн. Пример тот же, что в разделе 13 ТЗ: эксперт работает вечером, снимает 2 дня, Reels выходят в 20:00, график ставит в пятницу 11.12.</p>
+  </div>
+  <div class="mocks">
+    <div class="mock">
+      <p class="eyebrow">Эксперт · Мой график · первая настройка</p>
+      <h3>Три вопроса по порядку</h3>
+      <div class="ui" aria-hidden="true">
+        <div class="qb">
+          <h4>1. Когда удобно записать голосовые?</h4>
+          <div class="row"><span class="fake">Утро 10–14</span><span class="fake">День 14–18</span><span class="fake on">Вечер 19–22</span></div>
+          <div class="dd"><span><small>Пн</small>14.12</span><span class="on"><small>Вт</small>15.12</span><span><small>Ср</small>16.12</span><span><small>Чт</small>17.12</span><span><small>Пт</small>18.12</span><span><small>Сб</small>19.12</span><span><small>Вс</small>20.12</span></div>
+          <p class="say">Темы придут в пн 14.12 к 19:00. Сценарии — <b>в ср 16.12 к 19:00</b>.</p>
+        </div>
+        <div class="qb">
+          <h4>2. Когда снимете видео? 1 или 2 дня</h4>
+          <div class="row"><span class="fake">Утро</span><span class="fake">День</span><span class="fake on">Вечер</span></div>
+          <div class="dd"><span class="x"><small>Ср</small>16.12</span><span class="on"><small>Чт</small>17.12</span><span class="on"><small>Пт</small>18.12</span><span class="x"><small>Сб</small>19.12</span><span class="x"><small>Вс</small>20.12</span></div>
+          <p class="say">Видео и тексты — до пт 18.12 22:00. Монтаж придёт на согласование <b>в сб 19.12 к 19:00</b>.</p>
+        </div>
+        <div class="qb">
+          <h4>3. Когда посмотрите и согласуете?</h4>
+          <div class="row"><span class="fake">Утро</span><span class="fake">День</span><span class="fake on">Вечер</span></div>
+          <div class="dd"><span><small>Сб</small>19.12</span><span class="on"><small>Вс</small>20.12</span><span><small>Пн</small>21.12</span></div>
+          <p class="say">Выход <b>с вт 22.12 в 20:00</b>. Темы — за 8 дней до выхода.</p>
+        </div>
+        <div class="tot"><b>Каждую неделю:</b> голосовые по вторникам вечером, съёмка в четверг и пятницу вечером, согласование по воскресеньям вечером. Выход с вторника.</div>
+        <div class="row"><span class="fake pri">Сохранить</span><span class="fake">Изменить</span></div>
+      </div>
+      <p>Зачёркнутые дни выбрать нельзя, причина видна при наведении или нажатии: в ср 16.12 меньше суток после сценариев, в сб и вс уже выбрано 2 дня съёмки. После «Сохранить» график сам повторяется каждую неделю.</p>
+    </div>
+
+    <div class="mock">
+      <p class="eyebrow">Эксперт · Мой график · календарь на телефоне</p>
+      <h3>Неделя списком</h3>
+      <div class="ui" aria-hidden="true">
+        <div class="row"><span class="fake on">Неделя</span><span class="fake">5 недель</span><span class="muted small">18–24 декабря</span></div>
+        <div class="lst">
+          <div class="lr"><span class="d">Пт 18.12</span><span class="cs"><span class="chip exp" style="--cc:var(--c1)"><b>1</b>Съёмка 19–22</span></span></div>
+          <div class="lr"><span class="d">Сб 19.12</span><span class="cs"><span class="chip team" style="--cc:var(--c1)"><b>1</b>На согласовании к 19:00</span></span></div>
+          <div class="lr"><span class="d">Вс 20.12</span><span class="cs"><span class="chip exp" style="--cc:var(--c1)"><b>1</b>Согласовать 19–22</span><span class="chip team" style="--cc:var(--c2)"><b>2</b>Темы к 19:00</span></span></div>
+          <div class="lr"><span class="d">Пн 21.12</span><span class="cs"><span class="chip exp" style="--cc:var(--c2)"><b>2</b>Голосовые 19–22</span><span class="tag">перестроен</span></span></div>
+          <div class="lr busy"><span class="d">Вт 22.12<br>занят</span><span class="cs"><span class="chip pub" style="--cc:var(--c1)"><b>1</b>Выход с 20:00</span><span class="chip team" style="--cc:var(--c2)"><b>2</b>Сценарии к 19:00</span></span></div>
+          <div class="lr busy"><span class="d">Ср 23.12<br>занят</span><span class="cs"></span></div>
+          <div class="lr"><span class="d">Чт 24.12</span><span class="cs"><span class="chip exp" style="--cc:var(--c2)"><b>2</b>Съёмка 19–22</span></span></div>
+        </div>
+        <div class="row"><span class="fake">Отметить занятые дни</span><span class="fake">Изменить график</span><span class="fake">Добавить в свой календарь</span></div>
+      </div>
+      <p>Цифра — номер цикла. Заливка — шаги эксперта, контур — шаги команды со временем. Цикл 2 перестроен из-за занятых 22–23.12: голосовые переехали на понедельник, выход 29.12 остался. На компьютере тот же календарь сеткой на 5 недель.</p>
+    </div>
+
+    <div class="mock">
+      <p class="eyebrow">Эксперт · Отметить занятые дни</p>
+      <h3>Отъезд на праздники</h3>
+      <div class="ui" aria-hidden="true">
+        <div class="row"><span class="muted small">Занята</span><span class="fake">с 31.12</span><span class="fake">по 10.01</span><span class="fake">отпуск</span><span class="fake pri">Отметить</span></div>
+        <div class="cy"><span class="st ok-t">Цикл с выходом 29.12: не задет</span></div>
+        <div class="cy"><span class="st mid-t">Цикл с выходом 05.01: можно сделать заранее</span><span>Темы придут в пт 25.12, за 11 дней до выхода. Голосовые в сб 26.12, съёмка в пн и вт 28–29.12, согласование в ср 30.12.</span><div class="row"><span class="fake pri">Принять</span><span class="fake">Расставить вручную</span><span class="fake">Пропустить цикл</span></div></div>
+        <div class="cy"><span class="st bad-t">Цикл с выходом 12.01: при этих датах не успеть</span><div class="row"><span class="fake">Расставить вручную</span><span class="fake">Пропустить цикл</span><span class="fake">Изменить занятые дни</span></div></div>
+        <div class="cy"><span class="st ok-t">Цикл с выходом 19.01: не задет</span></div>
+      </div>
+      <p>Система сама ищет раскладку к той же дате выхода. Не нашла — предлагает сделать цикл заранее, с темами за 11–14 дней. Не вышло и так — расставить вручную или пропустить. При пропуске саппорт получает задачу.</p>
+    </div>
+
+    <div class="mock">
+      <p class="eyebrow">Эксперт · не успевает в идущем цикле</p>
+      <h3>Перенос срока единицы</h3>
+      <div class="ui" aria-hidden="true">
+        <div class="alert">Цикл с выходом 29.12 уже идёт, его даты не изменятся. Если не успеете, перенесите срок единицы в контент-плане.</div>
+        <div class="lr"><span class="d">Reels 2</span><span class="cs">Снять до чт 24.12, 22:00 <span class="fake">Перенести срок</span></span></div>
+        <div class="cy"><span class="st">Новый срок</span><div class="row"><span class="fake on">сб 26.12</span><span class="muted small">не позже чт 31.12, перенести можно один раз</span></div><div class="row"><span class="fake pri">Перенести</span><span class="fake">Отмена</span></div></div>
+      </div>
+      <p>Начавшийся цикл не перестраивается: его даты уже стали сроками шагов. Эксперт двигает срок отдельной единицы, один раз и не больше чем на неделю. Если он отмечает занятые дни внутри идущего цикла, саппорт получает задачу.</p>
+    </div>
+
+    <div class="mock">
+      <p class="eyebrow">Эксперт · Добавить в свой календарь</p>
+      <h3>Подписка на график</h3>
+      <div class="ui" aria-hidden="true">
+        <div class="row"><span class="fake on">Google</span><span class="fake">Apple</span><span class="fake">Яндекс</span></div>
+        <ol><li>Скопируйте ссылку.</li><li>В Google Календаре на компьютере: «Другие календари» → «+» → «Добавить по URL».</li><li>Вставьте ссылку и нажмите «Добавить календарь».</li></ol>
+        <div class="row"><span class="fake">https://…/calendar/9f2c….ics</span><span class="fake pri">Скопировать ссылку</span></div>
+        <p class="say">Календарь обновляется с задержкой. Точные сроки — в ЛК.</p>
+        <div class="ev"><b>TOP100: записать голосовые</b><span>вт 15.12, 19:00–22:00</span></div>
+        <div class="ev"><b>TOP100: съёмка</b><span>чт 17.12, 19:00–22:00</span></div>
+        <div class="ev"><b>TOP100: согласовать публикации</b><span>вс 20.12, 19:00–22:00</span></div>
+        <div class="row"><span class="fake">Обновить ссылку</span></div>
+      </div>
+      <p>В событиях только шаги эксперта на 5 недель вперёд, без тем и имён. Изменения графика попадают в календарь сами: событие переезжает, а не дублируется. «Обновить ссылку» отключает старую.</p>
+    </div>
+
+    <div class="mock">
+      <p class="eyebrow">Команда · админка · график эксперта</p>
+      <h3>Тот же график и история</h3>
+      <div class="ui" aria-hidden="true">
+        <div class="alert bad">Сохранить с нарушением: темы за 12 дней до выхода? По правилу П8 — не больше 10.<div class="row" style="margin-top:8px"><span class="fake pri">Сохранить с нарушением</span><span class="fake">Отмена</span></div></div>
+        <div class="hist">
+          <div><span class="d">18.12 14:05</span>Эксперт отметил занятые дни 31.12–10.01. Цикл 05.01 сделан заранее, цикл 12.01 пропущен.</div>
+          <div><span class="d">18.12 14:05</span>Задача саппорту: эксперт пропускает цикл с выходом 12.01.</div>
+          <div><span class="d">21.12 11:30</span>Сотрудник изменил цикл с выходом 26.01: темы за 12 дней, нарушено П8.</div>
+        </div>
+      </div>
+      <p>Команда правит график теми же шагами, действует последнее сохранение. Эксперт с нарушением сохранить не может, команда может после подтверждения, и в истории остаётся отметка.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6. NEXT ============ -->
+<section id="next">
+  <h2>Что дальше</h2>
+  <div class="rec">
+    <div>
+      <p><b>ТЗ v1 написано:</b> «ТЗ_Мой_график_Цикл_эксперта_v1». В нём правила сроков П1–П9, экран, занятые дни, идущий цикл, подписка на календарь, связь с планом и календарём постов, сквозной пример на 14.12–19.01 и 10 критериев приёмки.</p>
+      <ol>
+        <li>Перенести документ к остальным ТЗ нового ЛК и открыть разработчику.</li>
+        <li>Получить ответы разработчика на 5 вопросов: будущие циклы на 5 недель вперёд, когда создаётся план цикла, где отдавать ссылку .ics, где хранить настройки, куда падают задачи саппорту.</li>
+        <li>Отдельно: в ТЗ бота v2 «график эксперта» описан днями недели. Согласовать, чтобы бот брал даты шагов из цикла.</li>
+      </ol>
+    </div>
+    <div>
+      <h3>Не входит в v1</h3>
+      <ul>
+        <li>Циклы 6 и 8 дней для смен и «свой темп» раз в 10–14 дней.</li>
+        <li>Смена как правило (2/2 с датой первой смены): пока смены отмечаются занятыми днями.</li>
+        <li>Согласование с телефона в занятый день.</li>
+        <li>Нагрузка команды по дням.</li>
+        <li>Сдвиг всего цикла или цепочки циклов внутри идущего цикла.</li>
+        <li>Изменения в боте уведомлений.</li>
+      </ul>
+    </div>
+  </div>
+
+  <p class="foot">Источники: идеальный цикл и решения — Лиза, 26.11.2026 и 10.12.2026; свод «СВОД_Контент-календари экспертов», лист «Сводная», на 26.11.2026 (в странице только количества, без имён). Симулятор — упрощённая модель по дням и часам, а не прогноз: она показывает, где схема ломается, а не точные даты. Мокапы — набросок по ТЗ v1, не дизайн.</p>
+</section>
+</div>
+
+<script>
+(function(){
+/* ENGINE */
+var DN=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+function mod(a,n){return ((a%n)+n)%n;}
+function dayOf(t){return Math.floor(t/24);}
+function hh(t){return mod(t,24);}
+/* время считаем в часах от начала дня 0 */
+/* окно эксперта: утром (с 10:00, присылает до 14:00) или вечером (19:00–22:00) */
+function win(s){ return s.tod==='am'?{st:10,en:14}:{st:19,en:22}; }
+var TEAM_FROM=10, TEAM_TO=19;
+/* команда отдаёт результат через сутки, в своё рабочее время 10–19 (ГС в 22:00 → сценарии к 19:00 следующего дня).
+   Ускорение: материал пришёл до 14:00 → результат к 10:00 следующего дня */
+function teamAt(t,fast){
+  if(fast&&hh(t)<=14) return (dayOf(t)+1)*24+TEAM_FROM;
+  var r=t+24, h=hh(r), rd=dayOf(r);
+  if(h>TEAM_TO) return rd*24+TEAM_TO;
+  if(h<TEAM_FROM) return (rd-1)*24+TEAM_TO;
+  return r;
+}
+function mk(s){
+  var L=s.work+s.off;
+  var free = s.kind==='daily' ? function(){return true;}
+    : s.kind==='week' ? function(d){return !!s.week[mod(d,7)];}
+    : function(d){return mod(d-s.shift,L)>=s.work;};
+  /* команда работает без выходных (решено 26.11) */
+  return {free:free, light:function(d){return free(d)||s.phone;}, team:function(){return true;}};
+}
+function firstFrom(d,ok){for(var i=0;i<60;i++){if(ok(d+i))return d+i;}return null;}
+/* съёмка: 1 или 2 свободных дня, второй — сразу после первого или через день; съёмки разных циклов не пересекаются */
+function filmAt(V,A,s,occ){
+  if(!A.free(V)||occ[V]) return null;
+  if((s.film||2)<2) return [V];
+  for(var d=V+1;d<=V+2;d++) if(A.free(d)&&!occ[d]) return [V,d];
+  return null;
+}
+/* согласование: 2 дня с отправки, в окно эксперта не раньше, чем пришёл материал; сначала свободный день, телефон в смену — если иначе не выходит */
+function pickAp(A,O,tO,W,last){
+  var d, hi=Math.min(O+2,last), ok=function(x){return x*24+W.st>=tO;};
+  for(d=O+1;d<=hi;d++) if(A.free(d)&&ok(d)) return d;
+  if(A.free(O)&&ok(O)) return O;
+  for(d=O+1;d<=hi;d++) if(A.light(d)&&ok(d)) return d;
+  if(A.light(O)&&ok(O)) return O;
+  return null;
+}
+function planFor(P,A,s,occ){
+  occ=occ||{};
+  var W=win(s), prep=24*(s.prep||1);
+  for(var delay=0;delay<=10;delay++){
+    var Pp=P+delay, lo=Pp-s.maxLead, best=null;
+    for(var G=lo;G<=Pp-4;G++){
+      if(!A.free(G))continue;
+      var tG=G*24+W.en, fl=(s.fast&&hh(tG)<=14)?[false,true]:[false];
+      for(var fi=0;fi<fl.length;fi++){
+        var fast=fl[fi], tS=teamAt(tG,fast);
+        for(var V=G+1;V<=Pp-4;V++){
+          var pH=V*24+W.st-tS; if(pH<prep)continue;
+          var f=filmAt(V,A,s,occ); if(!f)continue;
+          var tV=f[f.length-1]*24+W.en, tO=teamAt(tV,false), O=dayOf(tO);
+          if(O>Pp-3)continue;
+          var Ap=pickAp(A,O,tO,W,Pp-2); if(Ap===null)continue;
+          var phone=!A.free(Ap), lead=Pp-G;
+          var sc=-lead-(phone?3:0)-(fast?3:0)+(Ap>O?1:0)+(pH>=prep+24?0.5:0)-(f.length>1&&f[1]>f[0]+1?0.5:0);
+          if(!best||sc>best.score) best={T:G,G:G,S:dayOf(tS),V:f[0],V2:f.length>1?f[1]:null,O:O,Ap:Ap,P:Pp,delay:delay,
+            lead:lead,score:sc,phone:phone,fast:fast,tG:tG,tS:tS,tV:tV,tO:tO,prepH:pH};
+        }
+      }
+    }
+    if(best) return best;
+  }
+  return null;
+}
+/* циклы планируем по очереди, чтобы съёмки не накладывались */
+function seqPlan(s,A,targets){
+  var occ={}, out=[];
+  for(var i=0;i<targets.length;i++){
+    var p=planFor(targets[i],A,s,occ); if(!p) return null;
+    occ[p.V]=1; if(p.V2!==null) occ[p.V2]=1;
+    out.push(p);
+  }
+  return out;
+}
+/* длина цикла под смену: кратное периоду смены, ближайшее к 7 дням */
+function cycleLen(s){
+  if(s.kind!=='shift') return 7;
+  var L=s.work+s.off, best=L;
+  for(var m=2;m<=7;m++){ var c=L*m; if(Math.abs(c-7)<Math.abs(best-7)||(Math.abs(c-7)===Math.abs(best-7)&&c>best)) best=c; }
+  return best;
+}
+function targetsFor(P0,off,len,n){var t=[];for(var N=0;N<n;N++)t.push(P0+off+N*len);return t;}
+/* день старта выхода: тот, при котором все циклы выходят вовремя и раскладка удобнее */
+function bestStart(s,A,P0,len,n){
+  var best=null;
+  for(var off=0;off<len;off++){
+    var ps=seqPlan(s,A,targetsFor(P0,off,len,n)); if(!ps) continue;
+    var ok=ps.every(function(p){return !p.delay;}); if(!ok) continue;
+    var tot=ps.reduce(function(a,p){return a+p.score;},0);
+    if(best===null||tot>best.tot) best={off:off,tot:tot};
+  }
+  return best?best.off:0;
+}
+function runFloat(s,A,P0,n,len){
+  var off=bestStart(s,A,P0,len,n), tg=targetsFor(P0,off,len,n), ps=seqPlan(s,A,tg);
+  if(!ps) return null;
+  return ps.map(function(p,N){
+    return {N:N,target:tg[N],len:len,plan:null,T:p.T,G:p.G,S:p.S,V:p.V,V2:p.V2,O:p.O,Ap:p.Ap,post:p.P,delay:p.delay,moved:{},
+      phone:p.phone,fast:p.fast,tG:p.tG,tS:p.tS,tV:p.tV,tO:p.tO,prepH:p.prepH};
+  });
+}
+/* «как сейчас»: удачная раскладка первого цикла повторяется по дням недели; занятый день → ближайший подходящий */
+function runFixed(s,A,P0,n){
+  var b=planFor(P0,A,s,{}); if(!b) return null;
+  var W=win(s), prep=24*(s.prep||1), out=[], occ={};
+  for(var N=0;N<n;N++){
+    var sh=7*N, target=P0+sh;
+    var pl={T:b.T+sh,G:b.G+sh,S:b.S+sh,V:b.V+sh,V2:b.V2===null?null:b.V2+sh,O:b.O+sh,Ap:b.Ap+sh};
+    var G=A.free(pl.G)?pl.G:firstFrom(pl.G,A.free);
+    var tG=G*24+W.en, tS=teamAt(tG,b.fast), f=null;
+    for(var d=pl.V;d<pl.V+60;d++){ if(d*24+W.st<tS+prep) continue; f=filmAt(d,A,s,occ); if(f) break; }
+    if(!f) return null;
+    f.forEach(function(x){occ[x]=1;});
+    var tV=f[f.length-1]*24+W.en, tO=teamAt(tV,false), O=dayOf(tO);
+    var okAp=function(x){return A.light(x)&&x*24+W.st>=tO;};
+    var Ap=okAp(pl.Ap)?pl.Ap:firstFrom(O,okAp);
+    var post=Math.max(target,O+3,Ap+2), V2=f.length>1?f[1]:null;
+    out.push({N:N,target:target,len:7,plan:pl,T:pl.T,G:G,S:dayOf(tS),V:f[0],V2:V2,O:O,Ap:Ap,post:post,delay:post-target,
+      phone:!A.free(Ap),fast:b.fast,tG:tG,tS:tS,tV:tV,tO:tO,prepH:f[0]*24+W.st-tS,
+      moved:{T:false,G:G!==pl.G,S:dayOf(tS)!==pl.S,V:f[0]!==pl.V,V2:V2!==pl.V2,O:O!==pl.O,Ap:Ap!==pl.Ap}});
+  }
+  return out;
+}
+function summ(c){
+  if(!c) return null;
+  var on=0,moves=0,gaps=0,phone=0,fast=0,L=[],sig=[],pmin=1e9;
+  c.forEach(function(x){
+    if(x.delay===0)on++;
+    ['G','V','Ap'].forEach(function(k){if(x.moved[k])moves++;});
+    gaps+=Math.min(x.delay,x.len); if(x.phone)phone++; if(x.fast)fast++;
+    L.push(x.post-x.T); pmin=Math.min(pmin,x.prepH);
+    sig.push([x.T,x.G,x.S,x.V,x.V2,x.O,x.Ap].map(function(v){return v===null?'-':v-x.target;}).join(',')+(x.fast?'f':'')+(x.phone?'t':''));
+  });
+  var days=c.length*c[0].len;
+  return {on:on,n:c.length,moves:moves,gaps:gaps,phone:phone,fast:fast,prep:pmin,perWeek:7*(days-gaps)/days,
+    lmin:Math.min.apply(null,L),lmax:Math.max.apply(null,L),
+    same:sig.every(function(v){return v===sig[0];}),len:c[0].len,start:mod(c[0].target,7)};
+}
+/* END ENGINE */
+if(typeof document==='undefined'){ if(typeof module!=='undefined') module.exports={mk:mk,planFor:planFor,runFixed:runFixed,runFloat:runFloat,cycleLen:cycleLen,summ:summ}; return; }
+
+var $=function(q){return document.querySelector(q);};
+function plural(n,f){var a=Math.abs(n)%100,b=a%10; if(a>10&&a<20)return f[2]; if(b>1&&b<5)return f[1]; if(b===1)return f[0]; return f[2];}
+
+/* mini strips in scheme cards */
+document.querySelectorAll('[data-ms]').forEach(function(el){
+  var rows=el.dataset.ms.split('/'), busy=(el.dataset.busy||'').split('/'), labels=(el.dataset.rows||'').split(';');
+  var head=el.dataset.head||'', heads=[];
+  if(/^[А-Я]/.test(head)){ for(var i=0;i<head.length;i+=2) heads.push(head.substr(i,2)); } else heads=head.split('');
+  var n=rows[0].split('|').length; el.style.setProperty('--n',n);
+  var h='';
+  if(heads.length){ h+='<div class="msr"><span class="msl"></span>'+heads.map(function(x){return '<i class="msh">'+x+'</i>';}).join('')+'</div>'; }
+  rows.forEach(function(r,ri){
+    var b=busy[ri]||'';
+    h+='<div class="msr"><span class="msl">'+(labels[ri]||'')+'</span>'+r.split('|').map(function(c,j){
+      var isB=b[j]==='1', parts=c.split('~');
+      if(parts.length<2) return '<span class="msc'+(isB?' busy':'')+'"></span>';
+      var k=parts[1][0], col=parts[1][1]||'1';
+      return '<span class="msc'+(isB?' busy':'')+'"><em class="m-'+k+'" style="--cc:var(--c'+col+')">'+parts[0]+'</em></span>';
+    }).join('')+'</div>';
+  });
+  el.innerHTML=h;
+});
+
+/* drift strip */
+(function(){
+  var base={phone:false,teamAll:true,maxLead:10,work:2,off:2,shift:0,week:[1,1,1,1,1,1,0]};
+  var rows=[
+    {lab:'Выходной в Вс',s:Object.assign({},base,{kind:'week'})},
+    {lab:'Смены 2/2',s:Object.assign({},base,{kind:'shift',work:2,off:2})},
+    {lab:'Смены 3/3',s:Object.assign({},base,{kind:'shift',work:3,off:3})}
+  ];
+  var h='<div></div>';
+  for(var d=0;d<28;d++){ h+='<div class="dh2'+(d%7===0?' wk':'')+'">'+(d%7===0?'Н'+(d/7+1):DN[d%7].charAt(0))+'</div>'; }
+  rows.forEach(function(r){
+    var A=mk(r.s), bad=0, cells='';
+    for(var d=0;d<28;d++){
+      var wd=d%7, m='';
+      if(wd===1||wd===3){ var ok=A.free(d); if(!ok)bad++; m='<span class="mk'+(ok?'':' bad')+'">'+(wd===1?'Г':'В')+'</span>'; }
+      cells+='<div class="dc'+(A.free(d)?'':' busy-h')+(wd===0&&d>0?' wks':'')+'">'+m+'</div>';
+    }
+    h+='<div class="rl">'+r.lab+'<span class="'+(bad?'bad':'')+'">на смену: '+bad+' из 8</span></div>'+cells;
+  });
+  $('#drift').innerHTML=h;
+})();
+
+/* simulator */
+var S={kind:'shift',week:[1,1,1,1,1,1,0],work:2,off:2,shift:0,phone:true,maxLead:10,tod:'pm',film:2,prep:1,fast:false,mode:'fixed'};
+var LBL={T:'Темы',G:'ГС',S:'Сценарии',V:'Съёмка',V2:'Съёмка',O:'На согл.',Ap:'Согласует'};
+var EXP={G:1,V:1,V2:1,Ap:1}, ORD={T:0,G:1,S:2,V:3,V2:4,O:5,Ap:6}, KEYS=['T','G','S','V','V2','O','Ap'];
+var P0=14, NC=4, MODES=['fixed','rhythm','plan'];
+var DNP=['понедельникам','вторникам','средам','четвергам','пятницам','субботам','воскресеньям'];
+function hm(t){var h=hh(t);return (h<10?'0':'')+h+':00';}
+function dlab(d){var x=new Date(Date.UTC(2026,10,30+d));return DN[mod(d,7)]+' '+x.getUTCDate()+'.'+String(x.getUTCMonth()+1).padStart(2,'0');}
+function num(x){return String(Math.round(x*10)/10).replace('.',',');}
+function pill(cls,t){return '<span class="pill'+(cls?' '+cls:'')+'">'+t+'</span>';}
+function pills(m,kind){
+  if(!m) return pill('bad','не укладывается в правила при этом графике');
+  var out=[], lead=m.lmin===m.lmax?String(m.lmin):m.lmin+'–'+m.lmax;
+  if(kind==='rhythm') out.push(pill('','цикл '+m.len+' '+plural(m.len,['день','дня','дней'])+(m.len===7?', выход по '+DNP[m.start]:'')+' · '+m.len+' '+plural(m.len,['единица','единицы','единиц'])));
+  if(kind==='plan') out.push(pill('','цикл 7 дней, выход по '+DNP[m.start]));
+  out.push(pill(m.on===m.n?'good':'bad','выход вовремя: '+m.on+' из '+m.n));
+  out.push(pill(m.gaps?'bad':'good',m.gaps?'в среднем '+num(m.perWeek)+' ед. в неделю, '+m.gaps+' '+plural(m.gaps,['пустой день','пустых дня','пустых дней']):'7 единиц в неделю'));
+  if(kind==='fixed') out.push(pill(m.moves?'bad':'good',m.moves?m.moves+' '+plural(m.moves,['ручной перенос','ручных переноса','ручных переносов']):'без ручных переносов'));
+  if(kind!=='fixed') out.push(pill(m.same?'good':'mid',m.same?'раскладка одинаковая в каждом цикле':'раскладка в каждом цикле своя'));
+  out.push(pill('','от сценариев до съёмки от '+m.prep+' ч'));
+  if(m.fast) out.push(pill('mid','сценарии к 10:00: '+m.fast+' из '+m.n));
+  out.push(pill(m.phone?'mid':'good',m.phone?'с телефона '+m.phone+' из '+m.n+' согласований':'согласование в свободные дни'));
+  out.push(pill('','темы за '+lead+' дн. до выхода'));
+  return out.join('');
+}
+function chipLab(o){
+  var c=o.c, k=o.k;
+  if(o.ghost) return LBL[k];
+  if(k==='T'&&c.tT!=null) return 'Темы '+hm(c.tT);
+  if(k==='G') return 'ГС до '+hh(c.tG);
+  if(k==='S') return 'Сценарии '+hm(c.tS);
+  if(k==='V') return c.V2!==null?'Съёмка 1/2':'Съёмка';
+  if(k==='V2') return 'Съёмка 2/2';
+  if(k==='O') return 'На согл. '+hm(c.tO);
+  if(k==='Ap') return c.phone?'Согл. с тел.':'Согласует';
+  return LBL[k];
+}
+function chipTip(o){
+  var c=o.c, t=o.moved?'перенесли вручную. ':'';
+  if(o.ghost) return 'по шаблону было здесь';
+  if(o.k==='S') t+='через '+(c.tS-c.tG)+' ч после ГС'+(c.fast?', ускорили':'');
+  if(o.k==='V') t+='сценарии пришли за '+c.prepH+' ч до начала съёмки';
+  if(o.k==='O') t+='монтаж: '+(c.tO-c.tV)+' ч после видео и согласования текстов';
+  if(o.k==='Ap'&&c.phone) t+='согласование в смену, с телефона';
+  return t;
+}
+function drawCal(cyc,A,sel,dates){
+  var box=$(sel||'#cal');
+  if(!cyc&&sel){ box.innerHTML='<p class="empty">Выберите день голосовых — здесь соберётся календарь.</p>'; return; }
+  if(!cyc){ box.innerHTML='<p class="empty">При таком графике цикл не укладывается в правила: от тем до выхода выходит больше допустимого. Попробуйте съёмку за 1 день, темы за 10 дней, согласование с телефона или отметьте больше свободных дней.</p>'; return; }
+  var ev={};
+  function add(d,o){(ev[d]=ev[d]||[]).push(o);}
+  cyc.forEach(function(c,i){
+    KEYS.forEach(function(k){
+      if(c[k]===null||c[k]===undefined) return;
+      var mv=!!c.moved[k];
+      add(c[k],{k:k,i:i,c:c,moved:mv});
+      if(mv&&c.plan&&c.plan[k]!==null) add(c.plan[k],{k:k,i:i,c:c,ghost:true});
+    });
+  });
+  var days=Object.keys(ev).map(Number), ends=days.slice();
+  cyc.forEach(function(c){ if(c.target!=null){ days.push(c.target); ends.push(c.target+c.len-1); } });
+  var start=Math.floor(Math.min.apply(null,days)/7)*7, end=Math.floor(Math.max.apply(null,ends)/7)*7+6;
+  var busyLab=S.kind==='shift'?'смена':'вых.';
+  var h='<div class="cal"><div></div>'+DN.map(function(x){return '<div class="ch">'+x+'</div>';}).join('');
+  for(var w=start;w<=end;w+=7){
+    h+='<div class="wk">Нед. '+(w/7+1)+'</div>';
+    for(var d=w;d<w+7;d++){
+      var busy=!A.free(d);
+      var list=(ev[d]||[]).slice().sort(function(a,b){return (a.i-b.i)||(ORD[a.k]-ORD[b.k]);});
+      var chips=list.map(function(o){
+        var cls=o.ghost?'ghost':(EXP[o.k]?'exp':'team')+(o.moved?' moved':'')+(o.k==='S'&&o.c.fast?' rush':'');
+        var tip=chipTip(o);
+        return '<span class="chip '+cls+'" style="--cc:var(--c'+(o.i+1)+')"'+(tip?' title="'+tip+'"':'')+'><b>'+(o.i+1)+'</b>'+chipLab(o)+'</span>';
+      }).join('');
+      var post='', c=null;
+      for(var j=0;j<cyc.length;j++){ if(cyc[j].target!=null&&d>=cyc[j].target&&d<cyc[j].target+cyc[j].len){c=cyc[j];break;} }
+      if(c&&c.post==null){ post='<div class="post pre" title="цикл ещё не расставлен"></div>'; }
+      else if(c){ post = d<c.post ? '<div class="post gap">пусто</div>'
+        : '<div class="post" style="--cc:var(--c'+(c.N+1)+')"'+(d===c.post&&c.post===c.O+3?' title="72 ч после отправки на согласование"':'')+'>'+(d===c.post?'выход '+(c.N+1)+(c.post===c.O+3?' с '+hm(c.tO):''):'')+'</div>'; }
+      else if(cyc[0].target!=null&&d<cyc[0].target) post='<div class="post pre" title="выходят прошлые циклы"></div>';
+      h+='<div class="cell'+(busy?' busy':'')+'"><div class="dl"><span>'+(dates?dlab(d):DN[mod(d,7)])+'</span>'+(busy?'<span>'+busyLab+'</span>':'')+'</div>'+chips+post+'</div>';
+    }
+  }
+  box.innerHTML=h+'</div>';
+}
+function drawPv(A){
+  var h=''; for(var d=0;d<14;d++){ h+='<span class="pvc'+(A.free(d)?'':' busy')+(d===7?' wks':'')+'">'+DN[d%7]+'</span>'; }
+  $('#pv').innerHTML=h;
+}
+function render(){
+  var A=mk(S);
+  var R={fixed:runFixed(S,A,P0,NC), rhythm:runFloat(S,A,P0,NC,cycleLen(S)), plan:runFloat(S,A,P0,NC,7)};
+  MODES.forEach(function(k){ $('#kp-'+k).innerHTML=pills(summ(R[k]),k); });
+  drawPv(A);
+  drawCal(R[S.mode],A);
+}
+function press(attr,val){document.querySelectorAll('['+attr+']').forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute(attr)===String(val)));});}
+function sync(){
+  press('data-kind',S.kind); press('data-tod',S.tod); press('data-film',S.film); press('data-prep',S.prep);
+  $('#g-week').hidden=S.kind!=='week'; $('#g-shift').hidden=S.kind!=='shift';
+  document.querySelectorAll('[data-wd]').forEach(function(b){b.setAttribute('aria-pressed',String(!!S.week[+b.dataset.wd]));});
+  press('data-preset',S.work+'/'+S.off);
+  $('#sh-val').textContent='сдвиг '+S.shift+' дн.';
+  $('#o-fast').disabled=S.tod!=='am'; $('#o-fast-l').classList.toggle('off',S.tod!=='am');
+  MODES.forEach(function(k){ $('#tab-'+k).setAttribute('aria-selected',String(S.mode===k)); });
+  render();
+}
+document.querySelectorAll('[data-kind]').forEach(function(b){b.addEventListener('click',function(){S.kind=b.dataset.kind;sync();});});
+document.querySelectorAll('[data-tod]').forEach(function(b){b.addEventListener('click',function(){S.tod=b.dataset.tod;sync();});});
+document.querySelectorAll('[data-film]').forEach(function(b){b.addEventListener('click',function(){S.film=+b.dataset.film;sync();});});
+document.querySelectorAll('[data-prep]').forEach(function(b){b.addEventListener('click',function(){S.prep=+b.dataset.prep;sync();});});
+document.querySelectorAll('[data-wd]').forEach(function(b){b.addEventListener('click',function(){var i=+b.dataset.wd;S.week[i]=S.week[i]?0:1;sync();});});
+document.querySelectorAll('[data-preset]').forEach(function(b){b.addEventListener('click',function(){var p=b.dataset.preset.split('/').map(Number);S.work=p[0];S.off=p[1];S.shift=0;sync();});});
+$('#sh-minus').addEventListener('click',function(){S.shift=mod(S.shift-1,S.work+S.off);sync();});
+$('#sh-plus').addEventListener('click',function(){S.shift=mod(S.shift+1,S.work+S.off);sync();});
+$('#o-phone').addEventListener('change',function(e){S.phone=e.target.checked;sync();});
+$('#o-fast').addEventListener('change',function(e){S.fast=e.target.checked;sync();});
+$('#o-lead').addEventListener('change',function(e){S.maxLead=+e.target.value;sync();});
+MODES.forEach(function(k){ $('#tab-'+k).addEventListener('click',function(){S.mode=k;sync();}); });
+sync();
+
+/* self-scheduling: эксперт расставляет сам */
+(function(){
+  var SL={am:{st:10,en:14,l:'утром, 10–14'},day:{st:14,en:18,l:'днём, 14–18'},pm:{st:19,en:22,l:'вечером, 19–22'}}, SLK=['am','day','pm'];
+  var MAXL=10, NCY=4, ALL={free:function(){return true;},light:function(){return true;}};
+  var F={len:7,pl:[newPl(),null,null,null],cur:0};
+  function newPl(prev){return {G:null,gT:prev?prev.gT:'pm',V:[],vT:prev?prev.vT:'pm',Ap:null,aT:prev?prev.aT:'pm'};}
+  function copy(p){return {G:p.G,gT:p.gT,V:p.V.slice(),vT:p.vT,Ap:p.Ap,aT:p.aT};}
+  function shiftPl(p,k){var q=copy(p); q.G+=k; q.V=q.V.map(function(v){return v+k;}); q.Ap+=k; return q;}
+  function at(t){return dlab(dayOf(t))+' к '+hm(t);}
+  function chain(p){
+    var r={};
+    if(p.G===null) return r;
+    r.tT=(p.G-1)*24+SL[p.gT].st; r.tG=p.G*24+SL[p.gT].en; r.tS=teamAt(r.tG,false);
+    if(!p.V.length) return r;
+    r.v=p.V.slice().sort(function(a,b){return a-b;});
+    r.prepH=r.v[0]*24+SL[p.vT].st-r.tS;
+    r.tV=r.v[r.v.length-1]*24+SL[p.vT].en; r.tO=teamAt(r.tV,false); r.O=dayOf(r.tO);
+    if(p.Ap===null) return r;
+    r.P=Math.max(r.O+3,p.Ap+2);
+    return r;
+  }
+  function gRange(N,target){ return N===0?[1,7]:[Math.max(1,target-MAXL+1),target-4]; }
+  function vWhy(p,r,d,used){
+    if(d*24+SL[p.vT].st<r.tS+24) return 'меньше суток после сценариев';
+    if(used[d]) return 'в этот день съёмка цикла '+used[d];
+    var other=p.V.filter(function(x){return x!==d;});
+    if(other.length>=2) return 'уже выбрано 2 дня съёмки';
+    if(other.length===1&&Math.abs(other[0]-d)>2) return 'дни съёмки должны быть рядом';
+    return '';
+  }
+  function aWhy(p,r,d){ return d*24+SL[p.aT].st<r.tO?'монтаж придёт только '+at(r.tO):''; }
+  /* проходим циклы по порядку: своя расстановка проверяется, «повтор» копирует предыдущий со сдвигом на длину цикла */
+  function resolve(){
+    var out=[], used={};
+    for(var N=0;N<NCY;N++){
+      var raw=F.pl[N]; if(raw===null) break;
+      var prev=out[N-1], rep=raw==='rep';
+      if(N>0&&!(prev&&prev.complete)) break;
+      var target=N===0?null:prev.target+F.len, p;
+      if(rep){ p=shiftPl(prev.p,F.len); }
+      else{
+        p=raw; var g=gRange(N,target);
+        if(p.G!==null&&(p.G<g[0]||p.G>g[1])){ p.G=null; }
+        if(p.G===null){ p.V=[]; p.Ap=null; }
+        else{
+          var r0=chain(p), keep=[];
+          p.V.slice().sort(function(a,b){return a-b;}).forEach(function(d){ var q={V:keep,vT:p.vT}; if(!vWhy(q,r0,d,used)) keep.push(d); });
+          p.V=keep;
+          if(!p.V.length) p.Ap=null;
+          else{ var r1=chain(p); if(p.Ap!==null&&(p.Ap<r1.O||p.Ap>r1.O+2||aWhy(p,r1,p.Ap))) p.Ap=null; }
+        }
+      }
+      var r=chain(p), done=p.Ap!==null;
+      if(done&&N===0) target=r.P;
+      var post=done?Math.max(target,r.P):null;
+      (r.v||[]).forEach(function(d){used[d]=N+1;});
+      out.push({N:N,target:done||N>0?target:null,len:F.len,plan:null,T:p.G===null?null:p.G-1,G:p.G,S:r.tS!=null?dayOf(r.tS):null,
+        V:r.v?r.v[0]:null,V2:r.v&&r.v.length>1?r.v[1]:null,O:r.v?r.O:null,Ap:p.Ap,post:post,delay:done?post-target:0,
+        moved:{},phone:false,fast:false,tT:r.tT,tG:r.tG,tS:r.tS,tV:r.tV,tO:r.tO,prepH:r.prepH,P:r.P,complete:done,p:p,rep:rep,used:used});
+    }
+    return out;
+  }
+  function seg(step,val){
+    return '<div class="seg">'+SLK.map(function(k){return '<button data-sf-t="'+step+'" data-v="'+k+'" aria-pressed="'+(val===k)+'">'+SL[k].l+'</button>';}).join('')+'</div>';
+  }
+  function dbtn(step,d,on,why){
+    return '<button class="dbtn" data-sf-d="'+step+'" data-v="'+d+'" aria-pressed="'+on+'"'+(why&&!on?' disabled title="'+why+'"':'')+'><span>'+DN[mod(d,7)]+'</span>'+dlab(d).split(' ')[1]+'</button>';
+  }
+  function stepsHtml(c){
+    var p=c.p, N=c.N, h='';
+    if(c.rep){
+      return '<p class="res">Цикл '+(N+1)+' повторяет предыдущий: те же дни недели и время, сдвиг на '+F.len+' дн.</p><div class="next"><button class="btn" data-sf-act="own">Изменить этот цикл вручную</button></div>';
+    }
+    var g=gRange(N,c.target), r=chain(p), used={};
+    Object.keys(c.used).forEach(function(k){ if(c.used[k]!==N+1) used[k]=c.used[k]; });
+    var gd=''; for(var d=g[0];d<=g[1];d++) gd+=dbtn('G',d,p.G===d,'');
+    h+='<div class="step"><div class="step-h"><b>1. Голосовые</b>'+seg('G',p.gT)+'</div><div class="days">'+gd+'</div>';
+    if(N>0&&p.G===null&&F.pl[N-1]!==null) h+='<div class="next" style="border:0;padding:0"><button class="btn" data-sf-act="same">Как в прошлом цикле</button></div>';
+    if(p.G!==null) h+='<p class="res">Темы придут '+at(r.tT)+', за сутки до голосовых. Сценарии — <b>'+at(r.tS)+'</b>.</p>';
+    h+='</div>';
+    if(p.G===null) return h;
+    var vd=''; for(d=p.G+1;d<=p.G+9;d++){ var on=p.V.indexOf(d)>=0; vd+=dbtn('V',d,on,on?'':vWhy(p,r,d,used)); }
+    h+='<div class="step"><div class="step-h"><b>2. Съёмка, 1–2 дня</b>'+seg('V',p.vT)+'</div><div class="days">'+vd+'</div>';
+    if(p.V.length) h+='<p class="res">На подготовку '+r.prepH+' ч после сценариев. Видео и согласование текстов — до '+hm(r.tV)+' в последний день съёмки. Монтаж придёт на согласование <b>'+at(r.tO)+'</b>.</p>';
+    else h+='<p class="res">Зачёркнутые дни — меньше суток после сценариев или съёмка другого цикла.</p>';
+    h+='</div>';
+    if(!p.V.length) return h;
+    var ad=''; for(d=r.O;d<=r.O+2;d++) ad+=dbtn('Ap',d,p.Ap===d,aWhy(p,r,d));
+    h+='<div class="step"><div class="step-h"><b>3. Согласование, 2 дня</b>'+seg('Ap',p.aT)+'</div><div class="days">'+ad+'</div>';
+    if(p.Ap!==null){
+      var lead=c.post-p.G+1, late=c.post-c.target;
+      h+='<p class="res">Выход '+(N===0?'с ':'цикла с ')+'<b>'+dlab(c.post)+'</b>'+(c.post===r.O+3?', не раньше '+hm(r.tO)+' (72 ч после отправки)':'')+'. Темы за '+lead+' '+plural(lead,['день','дня','дней'])+' до выхода'+(lead>MAXL?' — <b class="bad">больше '+MAXL+'</b>':'')+'.'+
+        (late>0?' <b class="bad">Цикл не успевает к своей дате: '+late+' '+plural(late,['пустой день','пустых дня','пустых дней'])+' выхода.</b>':'')+'</p>';
+    }
+    h+='</div>';
+    return h;
+  }
+  function render(){
+    var cyc=resolve(), c=cyc[F.cur];
+    if(!c){ F.cur=Math.max(0,cyc.length-1); c=cyc[F.cur]; }
+    $('#sf-tabs').innerHTML='<span class="cl">Цикл</span><div class="seg">'+cyc.map(function(x){
+      return '<button data-sf-cur="'+x.N+'" aria-pressed="'+(x.N===F.cur)+'">'+(x.N+1)+(x.rep?' · повтор':x.complete?' ✓':'')+'</button>';}).join('')+'</div>';
+    $('#sf-steps').innerHTML=c?stepsHtml(c):'';
+    var last=cyc[cyc.length-1], nx='';
+    if(last.complete&&cyc.length<NCY&&!last.rep){
+      nx='<div class="next"><span>Цикл '+(last.N+1)+' собран. Дальше:</span><button class="btn pri" data-sf-act="rep">Повторять каждую неделю</button><button class="btn" data-sf-act="man">Расставлю цикл '+(last.N+2)+' сам</button></div>';
+    } else if(cyc.length===NCY&&last.complete) nx='<div class="next"><span>Месяц расставлен.</span></div>';
+    $('#sf-next').innerHTML=nx;
+    var done=cyc.filter(function(x){return x.complete;});
+    var m=done.length?summ(done):null, kp='';
+    if(m){
+      var lead=m.lmin===m.lmax?String(m.lmin):m.lmin+'–'+m.lmax;
+      kp=pill('','выход с '+dlab(done[0].target))+pill('','собрано циклов: '+done.length+' из '+NCY)+
+        pill(m.gaps?'bad':'good',m.gaps?m.gaps+' '+plural(m.gaps,['пустой день','пустых дня','пустых дней'])+' выхода':'выход без пустых дней')+
+        pill('',F.len+' '+plural(F.len,['единица','единицы','единиц'])+' за цикл = 7 в неделю')+
+        pill(m.lmax>MAXL?'bad':'',' темы за '+lead+' дн. до выхода')+pill('','от сценариев до съёмки от '+m.prep+' ч');
+    }
+    $('#sf-kp').innerHTML=kp;
+    drawCal(cyc.filter(function(x){return x.G!==null;}).length?cyc:null,ALL,'#cal-self',true);
+    document.querySelectorAll('[data-sf-len]').forEach(function(b){b.setAttribute('aria-pressed',String(+b.dataset.sfLen===F.len));});
+  }
+  function own(N){ /* превратить «повтор» в свою расстановку */
+    var cyc=resolve(); if(cyc[N]&&cyc[N].rep) F.pl[N]=copy(cyc[N].p);
+  }
+  $('#self').addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(!b||b.disabled) return;
+    var ds=b.dataset, N=F.cur, p=F.pl[N];
+    if(ds.sfLen){ F.len=+ds.sfLen; }
+    else if(ds.sfCur!==undefined){ F.cur=+ds.sfCur; }
+    else if(ds.sfAct==='reset'){ F.pl=[newPl(),null,null,null]; F.cur=0; }
+    else if(ds.sfAct==='rep'){ for(var i=1;i<NCY;i++) if(F.pl[i]===null) F.pl[i]='rep'; }
+    else if(ds.sfAct==='man'){ var cy=resolve(), L=cy[cy.length-1]; F.pl[L.N+1]=newPl(L.p); F.cur=L.N+1; }
+    else if(ds.sfAct==='own'){ own(N); }
+    else if(ds.sfAct==='same'){ var cy2=resolve(); F.pl[N]=shiftPl(cy2[N-1].p,F.len); }
+    else if(p&&p!=='rep'&&ds.sfT){ var k={G:'gT',V:'vT',Ap:'aT'}[ds.sfT]; p[k]=ds.v; }
+    else if(p&&p!=='rep'&&ds.sfD){
+      var d=+ds.v;
+      if(ds.sfD==='G') p.G=p.G===d?null:d;
+      if(ds.sfD==='V'){ var i2=p.V.indexOf(d); if(i2>=0) p.V.splice(i2,1); else p.V.push(d); }
+      if(ds.sfD==='Ap') p.Ap=p.Ap===d?null:d;
+    }
+    else return;
+    render();
+  });
+  render();
+})();
+})();
+</script>
+</body>
+</html>
